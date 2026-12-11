@@ -1,0 +1,25 @@
+# Python & Virtualenv
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+
+# Generated GEO Audit Outputs (root working directory only)
+/GEO-*.md
+/GEO-*.html
+/GEO-*.pdf
+/llms.txt
+/llms-full.txt
+
+# Local Agency CRM & White-Label Secrets
+.geo-prospects/
+brand.json
+
+# OS / Editor
+.DS_Store
+Thumbs.db
+*.bak
+.vscode/
+.idea/
