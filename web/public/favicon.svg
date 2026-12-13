@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none">
+  <defs>
+    <linearGradient id="ag-bg" x1="8" y1="6" x2="58" y2="58" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#1E3A8A" />
+      <stop offset="100%" stop-color="#1D4ED8" />
+    </linearGradient>
+    <linearGradient id="ag-accent" x1="42" y1="12" x2="54" y2="24" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FB923C" />
+      <stop offset="100%" stop-color="#CC785C" />
+    </linearGradient>
+  </defs>
+  <rect x="2" y="2" width="60" height="60" rx="15" fill="url(#ag-bg)" />
+  <rect x="2.75" y="2.75" width="58.5" height="58.5" rx="14.25" stroke="#FFFFFF" stroke-opacity="0.16" stroke-width="1.5" />
+  <!-- Editorial Monogram A + Growth Crossbar -->
+  <path
+    d="M18.5 47.5L30.2 17.5C30.8 16 32.9 16 33.5 17.5L45.5 47.5"
+    stroke="#FAF9F5"
+    stroke-width="5.2"
+    stroke-linecap="round"
+    stroke-linejoin="round"
+  />
+  <path
+    d="M23.5 37.5L41.5 32.5"
+    stroke="#FAF9F5"
+    stroke-width="4.4"
+    stroke-linecap="round"
+  />
+  <!-- Signature Growth Spark Dot -->
+  <circle cx="47.5" cy="17.5" r="4.8" fill="url(#ag-accent)" />
+</svg>
