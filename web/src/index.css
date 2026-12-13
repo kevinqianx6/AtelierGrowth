@@ -1,0 +1,74 @@
+@import "tailwindcss";
+
+@layer base {
+  :root {
+    --canvas: #FAF9F5;
+    --surface-card: #FFFFFF;
+    --surface-soft: #F5F4ED;
+    --surface-strong: #E8E6DC;
+    --ink: #141413;
+    --ink-body: #3D3D3A;
+    --ink-muted: #5E5D59;
+    --ink-subtle: #87867F;
+    --hairline: #DEDCD1;
+    --hairline-strong: #C2C0B6;
+    --accent-terracotta: #CC785C;
+    --accent-terracotta-active: #A9583E;
+    --accent-forest: #2A5B4C;
+  }
+
+  html {
+    font-family: "Plus Jakarta Sans", "Noto Sans SC", "PingFang SC", system-ui, -apple-system, sans-serif;
+    font-feature-settings: "cv02", "cv03", "cv04", "cv11";
+    background-color: var(--canvas);
+    color: var(--ink);
+    scroll-behavior: smooth;
+  }
+
+  .font-serif-display {
+    font-family: "Newsreader", "Noto Serif SC", Georgia, serif;
+    font-optical-sizing: auto;
+  }
+
+  .font-dengxian {
+    font-family: "DengXian", "等线", "Plus Jakarta Sans", "Noto Sans SC", "Microsoft YaHei", sans-serif;
+  }
+
+  .font-mono-tabular {
+    font-family: "DengXian", "等线", "JetBrains Mono", "Noto Sans SC", sans-serif;
+    font-variant-numeric: tabular-nums;
+  }
+
+  ::-webkit-scrollbar {
+    width: 6px;
+    height: 6px;
+  }
+
+  ::-webkit-scrollbar-track {
+    background: #FAF9F5;
+  }
+
+  ::-webkit-scrollbar-thumb {
+    background: #D5D2C7;
+    border-radius: 9999px;
+  }
+
+  ::-webkit-scrollbar-thumb:hover {
+    background: #9E9B90;
+  }
+}
+
+@keyframes editorialReveal {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.animate-editorial-in {
+  animation: editorialReveal 0.42s cubic-bezier(0.22, 1, 0.36, 1) both;
+}

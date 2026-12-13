@@ -23,3 +23,14 @@ Thumbs.db
 *.bak
 .vscode/
 .idea/
+
+# Web app dependencies & local runtime DB
+web/node_modules/
+web/dist/
+web/data/
+.vercel
+**/.vercel
+.env
+.env.local
+**/.env.local
+.env.*.local
