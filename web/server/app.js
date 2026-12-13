@@ -32,6 +32,8 @@ import {
   loadOAuthConfig,
   saveOAuthConfig,
   parseCookies,
+  isAdminEmail,
+  formatAuthUser,
 } from './auth.js';
 
 const __filename = fileURLToPath(import.meta.url);
@@ -600,7 +602,14 @@ app.post('/api/auth/oauth-local', async (req, res) => {
   if (!['google', 'facebook'].includes(provider)) {
     return res.status(400).json({ error: '不支持的登录方式' });
   }
+  const providers = await getProvidersPublicStatus(req.db);
+  if (providers[provider]?.configured) {
+    return res.status(403).json({ error: `线上已配置 ${provider} 官方 OAuth，请使用官方登录` });
+  }
   const cleanEmail = (email || `${provider}.member@atelier.local`).trim().toLowerCase();
+  if (isAdminEmail(cleanEmail)) {
+    return res.status(403).json({ error: '管理员账号请使用官方 Google 登录或邮箱密码登录' });
+  }
   const cleanName = (
     name || `${provider === 'google' ? 'Google' : 'Facebook'} 会员`
   ).trim();
@@ -616,15 +625,7 @@ app.post('/api/auth/oauth-local', async (req, res) => {
   const { token } = await createSession(req.db, user.id);
   setSessionCookie(res, token, req);
   res.json({
-    user: {
-      id: user.id,
-      email: user.email,
-      name: user.name,
-      avatarUrl: user.avatar_url,
-      provider: user.provider,
-      tier: user.tier,
-      autoLogin: Boolean(user.auto_login),
-    },
+    user: formatAuthUser(user),
   });
 });
 
@@ -771,16 +772,92 @@ app.post('/api/auth/login', async (req, res) => {
   const { token } = await createSession(req.db, row.id);
   setSessionCookie(res, token, req);
   res.json({
-    user: {
-      id: row.id,
-      email: row.email,
-      name: row.name,
-      avatarUrl: row.avatar_url,
-      provider: row.provider,
-      tier: row.tier,
-      autoLogin: Boolean(row.auto_login),
-    },
+    user: formatAuthUser({ ...row, last_login_at: now }),
   });
+});
+
+// ==================== Admin Member Analytics (Restricted by ADMIN_EMAILS) ====================
+app.get('/api/admin/members', async (req, res) => {
+  const user = await getSessionUser(req.db, req);
+  if (!user) {
+    return res.status(401).json({ error: '请先登录会员账号', code: 'AUTH_REQUIRED' });
+  }
+  if (!user.isAdmin) {
+    return res.status(403).json({ error: '无权查看全站会员信息（仅限管理员邮箱）', code: 'FORBIDDEN' });
+  }
+
+  const usersRows = await req.db.all(
+    'SELECT id, email, name, avatar_url, provider, tier, auto_login, created_at, last_login_at FROM users ORDER BY last_login_at DESC, created_at DESC'
+  );
+  const favCounts = await req.db.all('SELECT user_id, COUNT(*) as cnt FROM user_favorites GROUP BY user_id');
+  const noteCounts = await req.db.all('SELECT user_id, COUNT(*) as cnt FROM user_notes GROUP BY user_id');
+  const nowIso = new Date().toISOString();
+  const sessionRows = await req.db.all(
+    'SELECT user_id, COUNT(*) as cnt, MAX(created_at) as latest_session_at, MAX(expires_at) as latest_expires_at FROM sessions WHERE expires_at > ? GROUP BY user_id',
+    nowIso
+  );
+
+  const favMap = new Map(favCounts.map((r) => [r.user_id, Number(r.cnt || 0)]));
+  const noteMap = new Map(noteCounts.map((r) => [r.user_id, Number(r.cnt || 0)]));
+  const sessMap = new Map(
+    sessionRows.map((r) => [
+      r.user_id,
+      {
+        count: Number(r.cnt || 0),
+        latestSessionAt: r.latest_session_at,
+        latestExpiresAt: r.latest_expires_at,
+      },
+    ])
+  );
+
+  const members = usersRows.map((r) => {
+    const sess = sessMap.get(r.id);
+    return {
+      id: r.id,
+      email: r.email,
+      name: r.name,
+      avatarUrl: r.avatar_url || '',
+      provider: r.provider,
+      tier: r.tier || 'pro',
+      autoLogin: Boolean(r.auto_login),
+      isAdmin: isAdminEmail(r.email),
+      favoritesCount: favMap.get(r.id) || 0,
+      notesCount: noteMap.get(r.id) || 0,
+      activeSessions: sess?.count || 0,
+      latestSessionAt: sess?.latestSessionAt || '',
+      latestExpiresAt: sess?.latestExpiresAt || '',
+      createdAt: r.created_at,
+      lastLoginAt: r.last_login_at,
+    };
+  });
+
+  const summary = {
+    totalMembers: members.length,
+    proCount: members.filter((m) => m.tier === 'pro').length,
+    freeCount: members.filter((m) => m.tier !== 'pro').length,
+    byProvider: {
+      google: members.filter((m) => m.provider === 'google').length,
+      facebook: members.filter((m) => m.provider === 'facebook').length,
+      email: members.filter((m) => m.provider === 'email').length,
+    },
+    activeSessions: members.reduce((sum, m) => sum + m.activeSessions, 0),
+  };
+
+  res.json({ summary, members });
+});
+
+app.patch('/api/admin/members/:id', async (req, res) => {
+  const user = await getSessionUser(req.db, req);
+  if (!user) return res.status(401).json({ error: '请先登录', code: 'AUTH_REQUIRED' });
+  if (!user.isAdmin) return res.status(403).json({ error: '无权限操作', code: 'FORBIDDEN' });
+
+  const { tier } = req.body || {};
+  if (!['pro', 'free'].includes(tier)) {
+    return res.status(400).json({ error: '无效的会员等级' });
+  }
+  const info = await req.db.run('UPDATE users SET tier = ? WHERE id = ?', tier, req.params.id);
+  if (info.changes === 0) return res.status(404).json({ error: '未找到对应会员' });
+  res.json({ ok: true, id: req.params.id, tier });
 });
 
 app.patch('/api/auth/me', async (req, res) => {

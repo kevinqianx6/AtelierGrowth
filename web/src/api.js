@@ -88,4 +88,10 @@ export const api = {
     request('/api/auth/logout', {
       method: 'POST',
     }),
+  getAdminMembers: () => request('/api/admin/members'),
+  updateAdminMember: (id, payload) =>
+    request(`/api/admin/members/${encodeURIComponent(id)}`, {
+      method: 'PATCH',
+      body: JSON.stringify(payload),
+    }),
 };

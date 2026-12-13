@@ -11,6 +11,35 @@ const OAUTH_CONFIG_PATH = path.join(
 );
 const IS_VERCEL = Boolean(process.env.VERCEL);
 
+export function getAdminEmails() {
+  const raw = process.env.ADMIN_EMAILS || 'kevin.qianx@gmail.com';
+  return raw
+    .split(',')
+    .map((s) => s.trim().toLowerCase())
+    .filter(Boolean);
+}
+
+export function isAdminEmail(email) {
+  if (!email) return false;
+  return getAdminEmails().includes(String(email).trim().toLowerCase());
+}
+
+export function formatAuthUser(row) {
+  if (!row) return null;
+  return {
+    id: row.id,
+    email: row.email,
+    name: row.name,
+    avatarUrl: row.avatar_url || '',
+    provider: row.provider,
+    tier: row.tier || 'pro',
+    autoLogin: Boolean(row.auto_login),
+    isAdmin: isAdminEmail(row.email),
+    createdAt: row.created_at,
+    lastLoginAt: row.last_login_at,
+  };
+}
+
 export async function loadOAuthConfig(db = null) {
   let fileCfg = {};
   if (db) {
@@ -149,17 +178,7 @@ export async function getSessionUser(db, req) {
     return null;
   }
 
-  return {
-    id: row.id,
-    email: row.email,
-    name: row.name,
-    avatarUrl: row.avatar_url,
-    provider: row.provider,
-    tier: row.tier || 'pro',
-    autoLogin: Boolean(row.auto_login),
-    createdAt: row.created_at,
-    lastLoginAt: row.last_login_at,
-  };
+  return formatAuthUser(row);
 }
 
 export async function upsertOAuthUser(db, { provider, providerId, email, name, avatarUrl = '' }) {

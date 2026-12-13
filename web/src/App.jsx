@@ -6,17 +6,19 @@ import {
   Trophy,
   Crown,
   UserCircle2,
+  Users,
 } from 'lucide-react';
 import { api } from './api';
 import { OverviewMatrix } from './components/OverviewMatrix';
 import { LibraryView } from './components/LibraryView';
 import { BestSolutionView } from './components/BestSolutionView';
 import { LeaderboardView } from './components/LeaderboardView';
+import { AdminMembersView } from './components/AdminMembersView';
 import { ItemDetailModal } from './components/ItemDetailModal';
 import { AuthModal } from './components/AuthModal';
 import { LanguageProvider, useI18n } from './i18n';
 
-const NAV_TABS = [
+const BASE_NAV_TABS = [
   { id: 'overview', labelZh: '全景工作台', labelEn: 'Overview', icon: LayoutGrid },
   { id: 'library', labelZh: '内容资源库', labelEn: 'Library', icon: BookOpen },
   { id: 'solution', labelZh: '最佳方案引擎', labelEn: 'Strategy', icon: Sparkles },
@@ -182,7 +184,10 @@ function AppContent() {
           </button>
 
           <nav className="flex items-center gap-1 sm:gap-2 overflow-x-auto h-full">
-            {NAV_TABS.map((tab) => {
+            {(authUser?.isAdmin
+              ? [...BASE_NAV_TABS, { id: 'members', labelZh: '会员数据看板', labelEn: 'Members', icon: Users }]
+              : BASE_NAV_TABS
+            ).map((tab) => {
               const Icon = tab.icon;
               const active = activeTab === tab.id;
               return (
@@ -316,6 +321,10 @@ function AppContent() {
         {activeTab === 'leaderboard' && (
           <LeaderboardView leaderboard={leaderboard} onSelectItem={setSelectedItem} />
         )}
+
+        {activeTab === 'members' && authUser?.isAdmin && (
+          <AdminMembersView currentUser={authUser} />
+        )}
       </main>
 
       {/* Minimalist Footer */}
@@ -350,6 +359,10 @@ function AppContent() {
           providers={authProviders}
           favoriteCount={authFavCount}
           notice={authNotice}
+          onOpenAdminMembers={() => {
+            setAuthModalOpen(false);
+            setActiveTab('members');
+          }}
           onClose={() => {
             setAuthModalOpen(false);
             setAuthNotice('');
@@ -360,15 +373,21 @@ function AppContent() {
             if (!nextUser) {
               setHeroSolution(null);
               setPendingBrief(null);
-            } else if (pendingBrief) {
-              const briefToRun = pendingBrief;
-              setPendingBrief(null);
-              setAuthNotice('');
-              const data = await api.recommendSolution(briefToRun);
-              setHeroBrief(briefToRun);
-              setHeroSolution(data.solution);
-              setActiveTab('solution');
-              window.scrollTo({ top: 0, behavior: 'smooth' });
+              if (activeTab === 'members') setActiveTab('overview');
+            } else {
+              if (!nextUser.isAdmin && activeTab === 'members') {
+                setActiveTab('overview');
+              }
+              if (pendingBrief) {
+                const briefToRun = pendingBrief;
+                setPendingBrief(null);
+                setAuthNotice('');
+                const data = await api.recommendSolution(briefToRun);
+                setHeroBrief(briefToRun);
+                setHeroSolution(data.solution);
+                setActiveTab('solution');
+                window.scrollTo({ top: 0, behavior: 'smooth' });
+              }
             }
           }}
         />

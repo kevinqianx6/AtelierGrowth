@@ -47,6 +47,7 @@ export function AuthModal({
   providers,
   favoriteCount = 0,
   notice = '',
+  onOpenAdminMembers,
   onClose,
   onAuthChanged,
 }) {
@@ -267,6 +268,20 @@ export function AuthModal({
                 </button>
               </div>
             </div>
+
+            {user.isAdmin && onOpenAdminMembers && (
+              <button
+                type="button"
+                onClick={onOpenAdminMembers}
+                className="w-full flex items-center justify-between rounded-2xl border border-[#1D4ED8]/30 bg-[#1D4ED8]/8 px-4 py-3 text-xs font-semibold text-[#1D4ED8] hover:bg-[#1D4ED8]/14 transition-colors"
+              >
+                <span className="inline-flex items-center gap-2">
+                  <ShieldCheck className="h-4 w-4" />
+                  {t('管理员专属：打开「会员数据看板」查看全部会员', 'Admin: Open Member Analytics Dashboard')}
+                </span>
+                <span>→</span>
+              </button>
+            )}
           </div>
         ) : (
           <div className="space-y-5">
