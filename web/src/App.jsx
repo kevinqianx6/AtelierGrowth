@@ -343,7 +343,7 @@ function AppContent() {
         />
       )}
 
-      {/* Membership & Google/Facebook/Apple Login Modal */}
+      {/* Membership & Google/Facebook Login Modal */}
       {authModalOpen && (
         <AuthModal
           user={authUser}

@@ -42,11 +42,6 @@ export async function loadOAuthConfig(db = null) {
       clientId: process.env.FACEBOOK_APP_ID || fileCfg.facebook?.clientId || '',
       clientSecret: process.env.FACEBOOK_APP_SECRET || fileCfg.facebook?.clientSecret || '',
     },
-    apple: {
-      clientId: process.env.APPLE_CLIENT_ID || fileCfg.apple?.clientId || '',
-      teamId: process.env.APPLE_TEAM_ID || fileCfg.apple?.teamId || '',
-      keyId: process.env.APPLE_KEY_ID || fileCfg.apple?.keyId || '',
-    },
   };
 }
 
@@ -60,11 +55,6 @@ export async function saveOAuthConfig(patch, db = null) {
     facebook: {
       clientId: patch.facebook?.clientId ?? current.facebook.clientId,
       clientSecret: patch.facebook?.clientSecret ?? current.facebook.clientSecret,
-    },
-    apple: {
-      clientId: patch.apple?.clientId ?? current.apple.clientId,
-      teamId: patch.apple?.teamId ?? current.apple.teamId,
-      keyId: patch.apple?.keyId ?? current.apple.keyId,
     },
   };
 
@@ -96,11 +86,6 @@ export async function getProvidersPublicStatus(db = null) {
       id: 'facebook',
       name: 'Facebook',
       configured: Boolean(cfg.facebook.clientId && cfg.facebook.clientSecret),
-    },
-    apple: {
-      id: 'apple',
-      name: 'Apple',
-      configured: Boolean(cfg.apple.clientId),
     },
   };
 }

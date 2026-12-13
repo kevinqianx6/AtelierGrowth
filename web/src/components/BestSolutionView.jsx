@@ -358,8 +358,8 @@ export function BestSolutionView({
                 </h2>
                 <p className="text-sm text-[#5E5D59] leading-relaxed">
                   {t(
-                    '非会员暂无法使用「最佳方案生成引擎」。支持 Google、Facebook、Apple 一键登录或邮箱免费注册，登录后即可根据您的品牌需求匹配全库资产与 SKILL 模板并导出完整报告。',
-                    'Best Strategy synthesis is restricted to registered members. Sign in with Google, Facebook, Apple, or create an email account to unlock personalized roadmaps and .MD exports.'
+                    '非会员暂无法使用「最佳方案生成引擎」。支持 Google、Facebook 登录或邮箱免费注册，登录后即可根据您的品牌需求匹配全库资产与 SKILL 模板并导出完整报告。',
+                    'Best Strategy synthesis is restricted to registered members. Sign in with Google, Facebook, or create an email account to unlock personalized roadmaps and .MD exports.'
                   )}
                 </p>
               </div>

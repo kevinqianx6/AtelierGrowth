@@ -574,7 +574,7 @@ app.post('/api/collect/auto', async (req, res) => {
   }
 });
 
-// ==================== Membership Mode & Google / Facebook / Apple Auth ====================
+// ==================== Membership Mode & Google / Facebook Auth ====================
 app.get('/api/auth/me', async (req, res) => {
   const user = await getSessionUser(req.db, req);
   const providers = await getProvidersPublicStatus(req.db);
@@ -597,12 +597,12 @@ app.post('/api/auth/oauth-config', async (req, res) => {
 
 app.post('/api/auth/oauth-local', async (req, res) => {
   const { provider, name, email } = req.body || {};
-  if (!['google', 'facebook', 'apple'].includes(provider)) {
+  if (!['google', 'facebook'].includes(provider)) {
     return res.status(400).json({ error: '不支持的登录方式' });
   }
   const cleanEmail = (email || `${provider}.member@atelier.local`).trim().toLowerCase();
   const cleanName = (
-    name || `${provider === 'google' ? 'Google' : provider === 'facebook' ? 'Facebook' : 'Apple'} 会员`
+    name || `${provider === 'google' ? 'Google' : 'Facebook'} 会员`
   ).trim();
   const providerId = crypto.createHash('sha256').update(`${provider}:${cleanEmail}`).digest('hex').slice(0, 16);
 
@@ -659,17 +659,6 @@ app.get('/api/auth/oauth/:provider', async (req, res) => {
     u.searchParams.set('client_id', cfg.facebook.clientId);
     u.searchParams.set('redirect_uri', redirectUri);
     u.searchParams.set('scope', 'email,public_profile');
-    u.searchParams.set('state', state);
-    return res.redirect(u.toString());
-  }
-
-  if (provider === 'apple' && cfg.apple.clientId) {
-    const u = new URL('https://appleid.apple.com/auth/authorize');
-    u.searchParams.set('client_id', cfg.apple.clientId);
-    u.searchParams.set('redirect_uri', redirectUri);
-    u.searchParams.set('response_type', 'code');
-    u.searchParams.set('response_mode', 'form_post');
-    u.searchParams.set('scope', 'name email');
     u.searchParams.set('state', state);
     return res.redirect(u.toString());
   }
@@ -739,34 +728,6 @@ app.get('/api/auth/callback/:provider', async (req, res) => {
     return res.redirect('/');
   } catch {
     return res.redirect('/?auth_error=oauth_exchange_failed');
-  }
-});
-
-app.post('/api/auth/callback/apple', async (req, res) => {
-  const { id_token, state, user: appleUserJson } = req.body || {};
-  const cookies = parseCookies(req);
-  if (!id_token || !state || cookies.gh_oauth_state !== `apple:${state}`) {
-    return res.redirect('/?auth_error=invalid_apple_state');
-  }
-  try {
-    const payloadB64 = String(id_token).split('.')[1];
-    const claims = JSON.parse(Buffer.from(payloadB64, 'base64url').toString('utf8'));
-    let parsedName = '';
-    if (appleUserJson) {
-      const au = typeof appleUserJson === 'string' ? JSON.parse(appleUserJson) : appleUserJson;
-      parsedName = [au?.name?.firstName, au?.name?.lastName].filter(Boolean).join(' ');
-    }
-    const user = await upsertOAuthUser(req.db, {
-      provider: 'apple',
-      providerId: claims.sub,
-      email: claims.email,
-      name: parsedName || 'Apple 会员',
-    });
-    const { token } = await createSession(req.db, user.id);
-    setSessionCookie(res, token, req);
-    return res.redirect('/');
-  } catch {
-    return res.redirect('/?auth_error=apple_callback_failed');
   }
 });
 

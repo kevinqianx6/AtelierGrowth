@@ -35,16 +35,9 @@ function ProviderIcon({ provider }) {
       </svg>
     );
   }
-  if (provider === 'facebook') {
-    return (
-      <svg className="h-4 w-4 shrink-0 text-[#1877F2]" fill="currentColor" viewBox="0 0 24 24" aria-hidden="true">
-        <path d="M24 12.073C24 5.405 18.627 0 12 0S0 5.405 0 12.073C0 18.1 4.388 23.094 10.125 24v-8.437H7.078v-3.49h3.047V9.41c0-3.025 1.792-4.697 4.533-4.697 1.312 0 2.686.236 2.686.236v2.97h-1.514c-1.491 0-1.956.93-1.956 1.886v2.268h3.328l-.532 3.49h-2.796V24C19.612 23.094 24 18.1 24 12.073Z" />
-      </svg>
-    );
-  }
   return (
-    <svg className="h-4 w-4 shrink-0 text-[#141413]" fill="currentColor" viewBox="0 0 24 24" aria-hidden="true">
-      <path d="M16.365 1.43c0 1.14-.493 2.27-1.177 3.08-.744.9-1.99 1.57-2.987 1.57-.12 0-.23-.02-.3-.03-.01-.06-.04-.22-.04-.39 0-1.15.572-2.27 1.206-2.98.804-.94 2.142-1.64 3.248-1.68.03.13.05.28.05.43Zm4.565 15.71c-.03.07-.463 1.58-1.518 3.12-.945 1.34-1.94 2.71-3.43 2.71-1.517 0-1.9-.88-3.63-.88-1.698 0-2.302.91-3.67.91-1.377 0-2.332-1.26-3.428-2.8-1.287-1.82-2.323-4.63-2.323-7.28 0-4.28 2.797-6.55 5.552-6.55 1.448 0 2.675.95 3.6.95.865 0 2.222-1.01 3.902-1.01.613 0 2.886.06 4.374 2.19-.13.09-2.383 1.37-2.383 4.19 0 3.26 2.854 4.42 2.955 4.45Z" />
+    <svg className="h-4 w-4 shrink-0 text-[#1877F2]" fill="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+      <path d="M24 12.073C24 5.405 18.627 0 12 0S0 5.405 0 12.073C0 18.1 4.388 23.094 10.125 24v-8.437H7.078v-3.49h3.047V9.41c0-3.025 1.792-4.697 4.533-4.697 1.312 0 2.686.236 2.686.236v2.97h-1.514c-1.491 0-1.956.93-1.956 1.886v2.268h3.328l-.532 3.49h-2.796V24C19.612 23.094 24 18.1 24 12.073Z" />
     </svg>
   );
 }
@@ -72,7 +65,6 @@ export function AuthModal({
   const [googleSecret, setGoogleSecret] = useState('');
   const [fbId, setFbId] = useState('');
   const [fbSecret, setFbSecret] = useState('');
-  const [appleId, setAppleId] = useState('');
   const [oauthSavedMsg, setOauthSavedMsg] = useState('');
 
   async function handleOAuthClick(providerId) {
@@ -155,14 +147,13 @@ export function AuthModal({
     await api.saveOAuthConfig({
       google: { clientId: googleId, clientSecret: googleSecret },
       facebook: { clientId: fbId, clientSecret: fbSecret },
-      apple: { clientId: appleId },
     });
     await onAuthChanged();
     setOauthSavedMsg(t('OAuth 凭证已保存，下次点击对应按钮将跳转至官方授权页。', 'OAuth credentials saved. Next click will redirect to the official provider login.'));
   }
 
   const anyConfigured =
-    providers?.google?.configured || providers?.facebook?.configured || providers?.apple?.configured;
+    providers?.google?.configured || providers?.facebook?.configured;
 
   return (
     <div
@@ -375,21 +366,6 @@ export function AuthModal({
                     {providers?.facebook?.configured ? t('OAuth 已就绪', 'OAuth Ready') : t('一键登入', '1-Click')}
                   </span>
                 </button>
-
-                <button
-                  type="button"
-                  disabled={loading}
-                  onClick={() => handleOAuthClick('apple')}
-                  className="w-full flex items-center justify-between rounded-2xl border border-[#DEDCD1] bg-white px-5 py-3 text-sm font-semibold text-[#141413] hover:border-[#141413] hover:bg-[#FAF9F5] transition-all"
-                >
-                  <span className="inline-flex items-center gap-3">
-                    <ProviderIcon provider="apple" />
-                    {t('使用 Apple ID 登录', 'Continue with Apple')}
-                  </span>
-                  <span className="font-mono-tabular text-[11px] text-[#87867F]">
-                    {providers?.apple?.configured ? t('OAuth 已就绪', 'OAuth Ready') : t('一键登入', '1-Click')}
-                  </span>
-                </button>
               </div>
             ) : (
               <form onSubmit={handleEmailSubmit} className="space-y-3">
@@ -448,7 +424,7 @@ export function AuthModal({
             className="inline-flex items-center gap-1.5 text-xs text-[#5E5D59] hover:text-[#1D4ED8]"
           >
             <Settings className="h-3.5 w-3.5" />
-            {showOAuthSetup ? t('收起线上 OAuth 凭证配置', 'Hide Live OAuth Setup') : t('配置线上 Google / Facebook / Apple OAuth 凭证', 'Configure Live Google / Facebook / Apple OAuth')}
+            {showOAuthSetup ? t('收起线上 OAuth 凭证配置', 'Hide Live OAuth Setup') : t('配置线上 Google / Facebook OAuth 凭证', 'Configure Live Google / Facebook OAuth')}
           </button>
 
           {showOAuthSetup && (
@@ -458,7 +434,7 @@ export function AuthModal({
                 {t('填写真实 Client ID 后将自动跳转对应官方授权页', 'Enter live Client IDs to enable real OAuth redirects')}
               </div>
               <div className="font-mono-tabular text-[10px] text-[#87867F] break-all">
-                {t('回调地址示例：', 'Callback URL example: ')}{window.location.origin}/api/auth/callback/google ({t('或', 'or')} facebook / apple)
+                {t('回调地址示例：', 'Callback URL example: ')}{window.location.origin}/api/auth/callback/google ({t('或', 'or')} facebook)
               </div>
               <div className="grid grid-cols-2 gap-2">
                 <input
@@ -490,13 +466,6 @@ export function AuthModal({
                   className="rounded-lg border border-[#DEDCD1] bg-white px-2.5 py-1.5"
                 />
               </div>
-              <input
-                type="text"
-                value={appleId}
-                onChange={(e) => setAppleId(e.target.value)}
-                placeholder="Apple Services ID (Client ID)"
-                className="w-full rounded-lg border border-[#DEDCD1] bg-white px-2.5 py-1.5"
-              />
               {oauthSavedMsg && <div className="text-[#2A5B4C] font-medium">{oauthSavedMsg}</div>}
               <button
                 type="submit"
