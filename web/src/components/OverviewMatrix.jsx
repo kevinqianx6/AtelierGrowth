@@ -13,7 +13,7 @@ import {
   useI18n,
   getChannelMeta,
   getFormatMeta,
-  formatItemTitle,
+  localizeItem,
 } from '../i18n';
 import { ItemCard } from './ItemCard';
 
@@ -78,10 +78,12 @@ export function OverviewMatrix({
         <div className="space-y-5">
           <div className="font-dengxian flex flex-wrap items-center gap-3 text-[13px] font-medium tracking-wide text-[#3D3D3A]">
             <span className="inline-block h-2 w-2 rounded-full bg-[#1D4ED8]" />
-            <span className="font-semibold text-[#1D4ED8]">ATELIER GROWTH · EDITION 2026</span>
+            <span className="font-semibold text-[#1D4ED8]">
+              {t('全渠道营销智库 · 2026 版', 'ATELIER GROWTH · EDITION 2026')}
+            </span>
             <span className="text-[#C2C0B6]">/</span>
             <span>
-              {t(`/browser 自动批量收集 · ${totalItems} 份高分资产`, `/browser Auto-Curated · ${totalItems} Verified Assets`)}
+              {t(`浏览器自动批量收集 · ${totalItems} 份高分资产`, `/browser Auto-Curated · ${totalItems} Verified Assets`)}
             </span>
           </div>
 
@@ -109,7 +111,7 @@ export function OverviewMatrix({
                 <strong className="font-semibold text-[#141413]">
                   SEO、GEO、内容营销、红人合作、社媒渠道
                 </strong>{' '}
-                顶级文章、推广方案与实战视频。填写下方客户需求，结合收藏库与 SKILL 规范直接生成可执行方案。
+                顶级文章、推广方案与实战视频。填写下方客户需求，结合收藏库与技能规范直接生成可执行方案。
               </>
             )}
           </p>
@@ -122,7 +124,7 @@ export function OverviewMatrix({
             <div className="grid gap-4 sm:grid-cols-2">
               <div>
                 <label className="font-dengxian block text-[13px] font-semibold tracking-wide text-[#252523] mb-1.5">
-                  {t('客户品牌 · BRAND', 'CLIENT BRAND')}
+                  {t('客户品牌', 'CLIENT BRAND')}
                 </label>
                 <input
                   type="text"
@@ -135,7 +137,7 @@ export function OverviewMatrix({
 
               <div>
                 <label className="font-dengxian block text-[13px] font-semibold tracking-wide text-[#252523] mb-1.5">
-                  {t('核心产品 / 服务 · PRODUCT', 'CORE PRODUCT / SERVICE')}
+                  {t('核心产品 / 服务', 'CORE PRODUCT / SERVICE')}
                 </label>
                 <input
                   type="text"
@@ -149,7 +151,7 @@ export function OverviewMatrix({
 
             <div>
               <label className="font-dengxian block text-[13px] font-semibold tracking-wide text-[#252523] mb-1.5">
-                {t('需要的内容与增长需求 · REQUIREMENTS', 'CONTENT & GROWTH REQUIREMENTS')}
+                {t('需要的内容与增长需求', 'CONTENT & GROWTH REQUIREMENTS')}
               </label>
               <textarea
                 rows={2}
@@ -218,7 +220,7 @@ export function OverviewMatrix({
         <div className="flex flex-wrap items-end justify-between gap-3">
           <div>
             <div className="font-dengxian text-[13px] font-semibold tracking-wider text-[#5E5D59]">
-              01 / CHANNEL MATRIX
+              {t('01 / 全渠道矩阵', '01 / CHANNEL MATRIX')}
             </div>
             <h2 className="font-serif-display text-2xl sm:text-[30px] tracking-tight text-[#141413] mt-1">
               {t('五大赛道 × 三类内容全景矩阵', '5 Channels × 3 Content Formats Matrix')}
@@ -238,20 +240,20 @@ export function OverviewMatrix({
           <table className="w-full min-w-[860px] border-collapse text-left">
             <thead>
               <tr className="font-dengxian border-b border-[#DEDCD1] bg-[#F5F4ED] text-[13px] tracking-wide text-[#252523]">
-                <th className="py-4 px-5 font-semibold w-64">{t('CHANNEL · 赛道', 'CHANNEL')}</th>
+                <th className="py-4 px-5 font-semibold w-64">{t('赛道', 'CHANNEL')}</th>
                 <th className="py-4 px-5 font-semibold">
                   <span className="inline-flex items-center gap-1.5 text-[#141413]">
-                    <FileText className="h-4 w-4 text-[#1D4ED8]" /> {t('ARTICLES · 优秀文章', 'ARTICLES')}
+                    <FileText className="h-4 w-4 text-[#1D4ED8]" /> {t('优秀文章', 'ARTICLES')}
                   </span>
                 </th>
                 <th className="py-4 px-5 font-semibold">
                   <span className="inline-flex items-center gap-1.5 text-[#141413]">
-                    <Layers className="h-4 w-4 text-[#1D4ED8]" /> {t('PLAYBOOKS · 推广方案', 'PLAYBOOKS')}
+                    <Layers className="h-4 w-4 text-[#1D4ED8]" /> {t('推广方案', 'PLAYBOOKS')}
                   </span>
                 </th>
                 <th className="py-4 px-5 font-semibold">
                   <span className="inline-flex items-center gap-1.5 text-[#141413]">
-                    <PlayCircle className="h-4 w-4 text-[#1D4ED8]" /> {t('VIDEOS · 推广视频', 'VIDEOS')}
+                    <PlayCircle className="h-4 w-4 text-[#1D4ED8]" /> {t('推广视频', 'VIDEOS')}
                   </span>
                 </th>
               </tr>
@@ -287,7 +289,8 @@ export function OverviewMatrix({
 
                     {['article', 'playbook', 'video'].map((fmtId) => {
                       const cell = row.formats?.[fmtId];
-                      const best = cell?.best;
+                      const bestRaw = cell?.best;
+                      const best = bestRaw ? localizeItem(bestRaw, lang) : null;
                       const fmtMeta = getFormatMeta(fmtId, lang);
                       return (
                         <td key={fmtId} className="p-3.5 align-top">
@@ -296,7 +299,7 @@ export function OverviewMatrix({
                               <>
                                 <div className="flex items-center justify-between gap-2 mb-2">
                                   <span className="font-mono-tabular text-[11px] font-semibold text-[#CC785C]">
-                                    TOP · {Number(best.compositeScore).toFixed(1)}
+                                    {t('精选', 'TOP')} · {Number(best.compositeScore).toFixed(1)}
                                   </span>
                                   <button
                                     type="button"
@@ -308,10 +311,10 @@ export function OverviewMatrix({
                                 </div>
                                 <button
                                   type="button"
-                                  onClick={() => onSelectItem(best)}
+                                  onClick={() => onSelectItem(bestRaw)}
                                   className="text-left text-[13px] font-semibold text-[#141413] hover:text-[#CC785C] line-clamp-2 leading-snug transition-colors"
                                 >
-                                  {formatItemTitle(best.title, lang)}
+                                  {best.title}
                                 </button>
                                 <div className="mt-3 flex items-center justify-between text-[11px] text-[#87867F]">
                                   <span className="truncate max-w-[140px]">
@@ -341,7 +344,7 @@ export function OverviewMatrix({
       <section className="space-y-5">
         <div>
           <div className="font-dengxian text-[13px] font-semibold tracking-wider text-[#5E5D59]">
-            02 / EDITORIAL SELECTION
+            {t('02 / 精选案例', '02 / EDITORIAL SELECTION')}
           </div>
           <h2 className="font-serif-display text-2xl sm:text-[30px] tracking-tight text-[#141413] mt-1">
             {t('高分精选案例墙', 'Curated Top Picks')}

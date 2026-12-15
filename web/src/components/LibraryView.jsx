@@ -46,7 +46,7 @@ export function LibraryView({
       <div className="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-4 border-b border-[#DEDCD1] pb-6">
         <div>
           <div className="font-dengxian text-[13px] font-semibold tracking-wider text-[#5E5D59]">
-            CURATED REPOSITORY · AUTO-SYNCED
+            {t('精选营销智库 · 自动同步', 'CURATED REPOSITORY · AUTO-SYNCED')}
           </div>
           <h1 className="font-serif-display text-3xl sm:text-[36px] tracking-tight text-[#141413] mt-1">
             {t('全渠道营销内容库', 'Omnichannel Marketing Library')}
@@ -97,7 +97,7 @@ export function LibraryView({
         {filters.channel === 'social' && (
           <div className="flex flex-wrap items-center gap-2">
             <span className="font-mono-tabular text-[11px] uppercase tracking-wider text-[#87867F]">
-              Platform:
+              {t('平台：', 'Platform:')}
             </span>
             {[
               { id: 'all', label: t('全部社媒', 'All Social') },
@@ -168,7 +168,7 @@ export function LibraryView({
               }`}
             >
               <Award className="h-3.5 w-3.5" />
-              Best Pick
+              {t('精选推荐', 'Best Pick')}
             </button>
           </div>
 

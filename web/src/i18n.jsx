@@ -174,7 +174,7 @@ export function getChannelKpi(channelId, fallbackKpi, lang) {
 }
 
 export function formatItemTitle(title, lang) {
-  if (!title || lang !== 'en') return title || '';
+  if (!title) return '';
   const str = String(title).trim();
   const lastChar = str[str.length - 1];
   if (lastChar === ')' || lastChar === '）') {
@@ -194,13 +194,51 @@ export function formatItemTitle(title, lang) {
     if (startIdx > 0) {
       const inner = str.slice(startIdx + 1, -1).trim();
       const prefix = str.slice(0, startIdx).trim();
-      // Extract when prefix contains Chinese/CJK and inner is an English title
-      if (/[\u4e00-\u9fff]/.test(prefix) && /[A-Za-z]{2,}/.test(inner)) {
+      const hasCjkPrefix = /[\u4e00-\u9fff]/.test(prefix);
+      const hasCjkInner = /[\u4e00-\u9fff]/.test(inner);
+      const isEnglishSubtitle = !hasCjkInner && /[A-Za-z]{3,}/.test(inner) && inner.split(/\s+/).length >= 2;
+      if (lang === 'en' && hasCjkPrefix && /[A-Za-z]{2,}/.test(inner)) {
         return inner;
+      }
+      if (lang === 'zh' && hasCjkPrefix && isEnglishSubtitle) {
+        return prefix;
       }
     }
   }
   return str;
+}
+
+export function localizeItem(item, lang) {
+  if (!item) return null;
+  if (lang === 'en') {
+    const en = item.en || {};
+    return {
+      ...item,
+      title: en.title || formatItemTitle(item.title, 'en'),
+      author: en.author || item.author,
+      summary: en.summary || item.summary,
+      keyTakeaways: Array.isArray(en.keyTakeaways) && en.keyTakeaways.length > 0 ? en.keyTakeaways : item.keyTakeaways,
+      executionSteps: Array.isArray(en.executionSteps) && en.executionSteps.length > 0 ? en.executionSteps : item.executionSteps,
+      metricsBenchmark: en.metricsBenchmark || item.metricsBenchmark,
+      tags: Array.isArray(en.tags) && en.tags.length > 0 ? en.tags : item.tags,
+    };
+  }
+  return {
+    ...item,
+    title: formatItemTitle(item.title, 'zh'),
+  };
+}
+
+export function formatMemberName(name, lang) {
+  if (!name) return lang === 'en' ? 'Member' : '会员';
+  if (lang === 'en') {
+    if (name === 'Google 会员') return 'Google Member';
+    if (name === 'Facebook 会员') return 'Facebook Member';
+  } else {
+    if (name === 'Google Member') return 'Google 会员';
+    if (name === 'Facebook Member') return 'Facebook 会员';
+  }
+  return name;
 }
 
 export function formatDurationLabel(label, lang) {
@@ -238,8 +276,8 @@ export function LanguageProvider({ children }) {
     document.documentElement.lang = lang === 'en' ? 'en' : 'zh-CN';
     document.title =
       lang === 'en'
-        ? 'ATELIER GROWTH — Omnichannel Marketing Intelligence & Strategy Engine'
-        : 'ATELIER GROWTH — 全渠道营销智库与最佳方案引擎';
+        ? 'Atelier Growth — Omnichannel Marketing Intelligence & Strategy Engine'
+        : 'Atelier Growth — 全渠道营销智库与最佳方案引擎';
   }, [lang]);
 
   const t = (zh, en) => (lang === 'en' ? en : zh);

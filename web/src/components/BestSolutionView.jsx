@@ -24,7 +24,7 @@ import {
   getIndustryLabel,
   getGoalLabel,
   getChannelKpi,
-  formatItemTitle,
+  localizeItem,
 } from '../i18n';
 import { downloadTextFile } from '../utils';
 
@@ -81,7 +81,7 @@ export function BestSolutionView({
     }
     setLoading(true);
     try {
-      const payload = { ...(overrideConfig || config), save };
+      const payload = { ...(overrideConfig || config), save, lang };
       const data = await api.recommendSolution(payload);
       setSolution(data.solution);
       setCheckedActions({});
@@ -110,6 +110,12 @@ export function BestSolutionView({
       runRecommend(false);
     }
   }, [authUser?.id]);
+
+  useEffect(() => {
+    if (authUser && solution && solution.lang && solution.lang !== lang && !loading) {
+      runRecommend(false);
+    }
+  }, [lang]);
 
   useEffect(() => {
     if (initialSolution) {
@@ -167,14 +173,14 @@ export function BestSolutionView({
     <div className="space-y-8 animate-editorial-in">
       <div className="border-b border-[#DEDCD1] pb-6">
         <div className="font-dengxian text-[13px] font-semibold tracking-wider text-[#5E5D59]">
-          STRATEGY SYNTHESIZER · COLLECTED ASSETS + SKILL
+          {t('最佳方案生成器 · 智库资产 + 技能规范', 'STRATEGY SYNTHESIZER · COLLECTED ASSETS + SKILL')}
         </div>
         <h1 className="font-serif-display text-3xl sm:text-[36px] tracking-tight text-[#141413] mt-1">
           {t('最佳营销方案生成器', 'Best Strategy Plan Generator')}
         </h1>
         <p className="text-sm text-[#5E5D59] mt-1.5">
           {t(
-            '输入客户品牌、产品与所需内容，结合自动收集的营销资源库与工作区 GEO-SEO / Awesome-Design SKILL 生成可执行方案',
+            '输入客户品牌、产品与所需内容，结合自动收集的营销资源库与工作区核心技能规范生成可执行方案',
             'Enter brand, product, and growth requirements to synthesize an actionable roadmap backed by our collected assets & GEO-SEO / Awesome-Design SKILLs'
           )}
         </p>
@@ -185,7 +191,7 @@ export function BestSolutionView({
         <div className="lg:col-span-4 rounded-2xl border border-[#DEDCD1] bg-white p-6 space-y-4 lg:sticky lg:top-20">
           <h2 className="text-base font-bold text-[#141413] flex items-center gap-2 pb-3 border-b border-[#EFECE4]">
             <Sparkles className="h-4 w-4 text-[#CC785C]" />
-            {t('客户需求 Brief', 'Client Brief')}
+            {t('客户需求简报', 'Client Brief')}
           </h2>
 
           <div>
@@ -351,14 +357,14 @@ export function BestSolutionView({
               </div>
               <div className="space-y-2 max-w-lg mx-auto">
                 <div className="font-mono-tabular text-[11px] font-semibold uppercase tracking-wider text-[#1D4ED8]">
-                  {t('MEMBERSHIP REQUIRED · 会员专属功能', 'MEMBERSHIP REQUIRED')}
+                  {t('会员专属功能', 'MEMBERSHIP REQUIRED')}
                 </div>
                 <h2 className="font-serif-display text-2xl sm:text-3xl text-[#141413]">
                   {t('生成最佳方案需要注册为会员', 'Register or Sign In to Generate Best Strategy Plans')}
                 </h2>
                 <p className="text-sm text-[#5E5D59] leading-relaxed">
                   {t(
-                    '非会员暂无法使用「最佳方案生成引擎」。支持 Google、Facebook 登录或邮箱免费注册，登录后即可根据您的品牌需求匹配全库资产与 SKILL 模板并导出完整报告。',
+                    '非会员暂无法使用「最佳方案生成引擎」。支持 Google、Facebook 登录或邮箱免费注册，登录后即可根据您的品牌需求匹配全库资产与技能模板并导出完整报告。',
                     'Best Strategy synthesis is restricted to registered members. Sign in with Google, Facebook, or create an email account to unlock personalized roadmaps and .MD exports.'
                   )}
                 </p>
@@ -383,7 +389,7 @@ export function BestSolutionView({
                 <div className="flex flex-wrap items-start justify-between gap-4">
                   <div className="space-y-1.5">
                     <div className="inline-flex items-center gap-2 font-mono-tabular text-[11px] uppercase tracking-wider text-[#CC785C] font-semibold">
-                      Match Confidence · {solution.matchConfidence} / 100
+                      {t(`方案匹配度 · ${solution.matchConfidence} / 100`, `Match Confidence · ${solution.matchConfidence} / 100`)}
                     </div>
                     <h2 className="font-serif-display text-2xl sm:text-3xl tracking-tight text-[#141413]">
                       {solution.title}
@@ -421,7 +427,7 @@ export function BestSolutionView({
                   <div className="flex flex-wrap items-center gap-2 pt-1">
                     <span className="inline-flex items-center gap-1 font-mono-tabular text-[11px] text-[#87867F]">
                       <Cpu className="h-3.5 w-3.5 text-[#CC785C]" />
-                      {t('参考 SKILL：', 'Skills Applied:')}
+                      {t('参考方法论：', 'Skills Applied:')}
                     </span>
                     {solution.skillsApplied.map((sk) => (
                       <span
@@ -437,7 +443,7 @@ export function BestSolutionView({
                 {/* Allocation Bar */}
                 <div className="pt-3 space-y-3 border-t border-[#EFECE4]">
                   <div className="font-mono-tabular text-[11px] uppercase tracking-wider text-[#87867F]">
-                    {t('Resource Allocation · 精力与预算配比', 'Resource & Budget Allocation')}
+                    {t('精力与预算配比', 'Resource & Budget Allocation')}
                   </div>
                   <div className="flex h-2.5 w-full overflow-hidden rounded-full bg-[#EFECE4]">
                     {solution.budgetAllocation.map((b) => {
@@ -473,7 +479,7 @@ export function BestSolutionView({
               {solution.skillDeliverables?.length > 0 && (
                 <div className="space-y-3">
                   <h3 className="text-base font-bold text-[#141413]">
-                    {t('根据客户需求 + SKILL 直接生成的定制模板', 'Custom Skill Deliverables')}
+                    {t('根据客户需求直接生成的定制模板', 'Custom Skill Deliverables')}
                   </h3>
                   <div className="grid gap-4 md:grid-cols-2">
                     {solution.skillDeliverables.map((d, idx) => (
@@ -534,7 +540,7 @@ export function BestSolutionView({
                             {bundle.allocationPct}%
                           </span>
                         </div>
-                        <span className="text-xs text-[#87867F]">KPI：{getChannelKpi(bundle.channel, bundle.kpi, lang)}</span>
+                        <span className="text-xs text-[#87867F]">{t('核心指标：', 'KPI: ')}{getChannelKpi(bundle.channel, bundle.kpi, lang)}</span>
                       </div>
 
                       <div className="grid gap-3 md:grid-cols-3">
@@ -565,7 +571,7 @@ export function BestSolutionView({
                                 {item ? (
                                   <>
                                     <div className="text-xs font-semibold text-[#141413] leading-snug line-clamp-2">
-                                      {formatItemTitle(item.title, lang)}
+                                      {localizeItem(item, lang).title}
                                     </div>
                                     <div className="mt-2.5 flex flex-wrap gap-1">
                                       {(item.matchReasons || []).slice(0, 2).map((r) => (

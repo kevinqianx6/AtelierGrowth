@@ -37,10 +37,10 @@ export const api = {
     request(`/api/items/${encodeURIComponent(id)}`, {
       method: 'DELETE',
     }),
-  fetchItemFullContent: (id, force = false) =>
+  fetchItemFullContent: (id, force = false, lang = 'zh') =>
     request(`/api/items/${encodeURIComponent(id)}/fetch-content`, {
       method: 'POST',
-      body: JSON.stringify({ force }),
+      body: JSON.stringify({ force, lang }),
     }),
   getLeaderboard: () => request('/api/leaderboard'),
   recommendSolution: (config) =>

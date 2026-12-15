@@ -10,7 +10,7 @@ import {
   UserCheck,
 } from 'lucide-react';
 import { api } from '../api';
-import { useI18n } from '../i18n';
+import { useI18n, formatMemberName } from '../i18n';
 
 function ProviderIcon({ provider }) {
   if (provider === 'google') {
@@ -51,7 +51,7 @@ export function AuthModal({
   onClose,
   onAuthChanged,
 }) {
-  const { t } = useI18n();
+  const { lang, t } = useI18n();
   const [authTab, setAuthTab] = useState('oauth'); // 'oauth' | 'email'
   const [isRegister, setIsRegister] = useState(false);
   const [name, setName] = useState('');
@@ -86,7 +86,7 @@ export function AuthModal({
       await onAuthChanged();
       onClose();
     } catch (err) {
-      setError(err.message || '登录失败');
+      setError(err.message || t('登录失败', 'Sign in failed'));
     } finally {
       setLoading(false);
     }
@@ -105,7 +105,7 @@ export function AuthModal({
       await onAuthChanged();
       onClose();
     } catch (err) {
-      setError(err.message || '认证失败');
+      setError(err.message || t('认证失败', 'Authentication failed'));
     } finally {
       setLoading(false);
     }
@@ -168,7 +168,7 @@ export function AuthModal({
         <div className="flex items-start justify-between gap-4 border-b border-[#EFECE4] pb-4">
           <div>
             <div className="font-dengxian text-xs font-semibold tracking-wider text-[#1D4ED8]">
-              {t('MEMBERSHIP · 会员模式', 'MEMBERSHIP')}
+              {t('会员模式', 'MEMBERSHIP')}
             </div>
             <h2 className="font-serif-display text-2xl sm:text-[28px] text-[#141413] mt-0.5">
               {user ? t('会员中心与权益', 'Member Center & Benefits') : t('一键登录 · 自动同步权益', '1-Click Sign In · Auto-Sync')}
@@ -193,7 +193,7 @@ export function AuthModal({
                 </div>
                 <div>
                   <div className="flex items-center gap-2">
-                    <span className="text-base font-bold text-[#141413]">{user.name}</span>
+                    <span className="text-base font-bold text-[#141413]">{formatMemberName(user.name, lang)}</span>
                     <span
                       className={`inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-[11px] font-semibold ${
                         user.tier === 'pro'
@@ -202,7 +202,7 @@ export function AuthModal({
                       }`}
                     >
                       <Crown className="h-3 w-3" />
-                      {user.tier === 'pro' ? t('PRO 会员', 'PRO Member') : t('FREE 基础版', 'FREE Tier')}
+                      {user.tier === 'pro' ? t('专业版会员', 'PRO Member') : t('免费版', 'FREE Tier')}
                     </span>
                   </div>
                   <div className="text-xs text-[#5E5D59] mt-0.5">
@@ -228,8 +228,8 @@ export function AuthModal({
                   <CheckCircle2 className="h-3.5 w-3.5 text-[#2A5B4C]" />
                   <span>
                     {user.tier === 'pro'
-                      ? t('PRO 全解锁：无限量原文中文全览、原文配图与 SKILL 定制方案导出', 'PRO Unlocked: Full article overviews, visuals & custom SKILL strategy exports')
-                      : t('当前为 FREE 模式预览（可随时切换回 PRO 会员解锁全部功能）', 'Previewing FREE tier (switch back to PRO anytime to unlock all features)')}
+                      ? t('专业版全解锁：无限量原文中文全览、原文配图与定制方案导出', 'PRO Unlocked: Full article overviews, visuals & custom SKILL strategy exports')
+                      : t('当前为免费版预览（可随时切换回专业版解锁全部功能）', 'Previewing FREE tier (switch back to PRO anytime to unlock all features)')}
                   </span>
                 </div>
               </div>
@@ -255,7 +255,7 @@ export function AuthModal({
                   className="inline-flex items-center gap-1.5 rounded-full border border-[#DEDCD1] bg-white px-3.5 py-1.5 text-xs font-semibold text-[#141413] hover:border-[#1D4ED8]"
                 >
                   <Sparkles className="h-3.5 w-3.5 text-[#1D4ED8]" />
-                  {user.tier === 'pro' ? t('体验 FREE 视图', 'Preview FREE') : t('升级为 PRO 会员', 'Upgrade to PRO')}
+                  {user.tier === 'pro' ? t('体验免费版视图', 'Preview FREE') : t('升级专业版会员', 'Upgrade to PRO')}
                 </button>
                 <button
                   type="button"
@@ -423,7 +423,7 @@ export function AuthModal({
                     onClick={() => setIsRegister(!isRegister)}
                     className="text-xs text-[#1D4ED8] hover:underline"
                   >
-                    {isRegister ? t('已有账号？点此直接登录', 'Already have an account? Sign in') : t('没有账号？免费注册 Pro 体验会员', 'New here? Create a free Pro trial account')}
+                    {isRegister ? t('已有账号？点此直接登录', 'Already have an account? Sign in') : t('没有账号？免费注册体验会员', 'New here? Create a free Pro trial account')}
                   </button>
                 </div>
               </form>

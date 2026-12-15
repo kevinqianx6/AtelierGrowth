@@ -1,6 +1,7 @@
 import crypto from 'node:crypto';
 import * as cheerio from 'cheerio';
 import { computeCompositeScore } from './db.js';
+import { translateBatchTexts } from './fullArticlePipeline.js';
 
 export const AUTO_SOURCES = [
   {
@@ -138,9 +139,10 @@ async function fetchRssEntries(source) {
         entries.push({
           title,
           sourceUrl: link,
-          summary: cleanDesc || `来自 ${source.name} 的自动采集精选内容。`,
+          summary: cleanDesc || `Curated update collected automatically from ${source.name}.`,
           author,
           publishedAt,
+          metricsBenchmark: `Auto-collected from ${source.name}`,
         });
       }
     });
@@ -162,10 +164,11 @@ async function fetchRedditEntries(source) {
       sourceUrl: `https://www.reddit.com${p.permalink}`,
       summary:
         (p.selftext || '').replace(/\s+/g, ' ').trim().slice(0, 260) ||
-        `Reddit r/${p.subreddit} 本周高赞讨论（${p.ups} 赞 / ${p.num_comments} 评论）。`,
+        `Top weekly discussion on Reddit r/${p.subreddit} (${p.ups} upvotes / ${p.num_comments} comments).`,
       author: `u/${p.author} · r/${p.subreddit}`,
       publishedAt: normalizePublishedDate(p.created_utc),
-      metricsBenchmark: `Reddit 互动：${p.ups} Upvotes · ${p.num_comments} Comments`,
+      metricsBenchmark: `Reddit engagement: ${p.ups} Upvotes · ${p.num_comments} Comments`,
+      metricsBenchmarkZh: `Reddit 互动：${p.ups} 赞 · ${p.num_comments} 评论`,
     }));
 }
 
@@ -179,8 +182,8 @@ export async function runAutoBatchCollect(db, triggerType = 'manual-auto') {
       author, published_at, summary, key_takeaways, execution_steps, metrics_benchmark,
       target_industries, goals, budget_tier, difficulty, duration_label, tags,
       roi_score, replicability_score, engagement_score, depth_score, composite_score,
-      user_notes, source_type, is_favorite, is_best_pick, created_at, updated_at
-    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+      user_notes, en_json, source_type, is_favorite, is_best_pick, created_at, updated_at
+    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
     ON CONFLICT (id) DO NOTHING
   `;
 
@@ -219,10 +222,42 @@ export async function runAutoBatchCollect(db, triggerType = 'manual-auto') {
           depthScore,
         });
 
+        const rawTitleEn = entry.title.slice(0, 180);
+        const rawSummaryEn = entry.summary || `Curated update collected automatically from ${src.name}.`;
+        let titleZh = rawTitleEn;
+        let summaryZh = rawSummaryEn;
+        try {
+          const translated = await translateBatchTexts([rawTitleEn, rawSummaryEn]);
+          if (translated?.[0]?.trim()) titleZh = translated[0].trim();
+          if (translated?.[1]?.trim()) summaryZh = translated[1].trim();
+        } catch {
+          // Non-fatal fallback when translation API is unavailable
+        }
+
+        const keyTakeawaysZh = [`自动采集自权威来源 ${src.name}，建议精读原文提炼可复用方法论。`];
+        const executionStepsZh = ['提炼原文核心策略与适用前提', '结合自身品牌与产品场景改编执行'];
+        const metricsZh = entry.metricsBenchmarkZh || `来自 ${src.name} 自动批量更新`;
+        const tagsZh = [channel.toUpperCase(), src.type === 'reddit' ? 'Reddit' : '自动订阅'];
+
+        const enPayload = {
+          title: rawTitleEn,
+          author: entry.author || src.name,
+          summary: rawSummaryEn,
+          keyTakeaways: [
+            `Auto-collected from ${src.name}; review the source breakdown to extract repeatable tactics.`,
+          ],
+          executionSteps: [
+            'Distill core strategic frameworks and applicability prerequisites.',
+            'Adapt templates directly to your brand, product positioning, and target audience.',
+          ],
+          metricsBenchmark: entry.metricsBenchmark || `Auto-updated from ${src.name}`,
+          tags: [channel.toUpperCase(), src.type === 'reddit' ? 'Reddit' : 'Auto Feed'],
+        };
+
         await db.run(
           insertSql,
           id,
-          entry.title.slice(0, 180),
+          titleZh,
           channel,
           format,
           platform,
@@ -231,27 +266,23 @@ export async function runAutoBatchCollect(db, triggerType = 'manual-auto') {
           '',
           entry.author || src.name,
           entry.publishedAt || '',
-          entry.summary,
-          JSON.stringify([
-            `自动采集自权威来源 ${src.name}，建议精读原文提炼可复用方法论。`,
-          ]),
-          JSON.stringify([
-            '提炼原文核心策略与适用前提',
-            '结合自身品牌与产品场景改编执行',
-          ]),
-          entry.metricsBenchmark || `来自 ${src.name} 自动批量更新`,
+          summaryZh,
+          JSON.stringify(keyTakeawaysZh),
+          JSON.stringify(executionStepsZh),
+          metricsZh,
           JSON.stringify(['saas', 'ecommerce', 'ai_tool', 'b2b']),
           JSON.stringify(['organic_traffic', 'ai_visibility', 'viral_reach']),
           'low',
           'medium',
           '自动采集',
-          JSON.stringify([channel.toUpperCase(), src.type === 'reddit' ? 'Reddit' : '自动订阅']),
+          JSON.stringify(tagsZh),
           roiScore,
           replicabilityScore,
           engagementScore,
           depthScore,
           compositeScore,
           '',
+          JSON.stringify(enPayload),
           'auto-batch',
           0,
           0,
@@ -261,7 +292,7 @@ export async function runAutoBatchCollect(db, triggerType = 'manual-auto') {
 
         addedCount++;
         srcAdded++;
-        addedItems.push({ id, title: entry.title, channel, format, sourceUrl: entry.sourceUrl });
+        addedItems.push({ id, title: titleZh, channel, format, sourceUrl: entry.sourceUrl });
       }
 
       sourceLogs.push({ source: src.name, status: 'ok', scanned: entries.length, added: srcAdded });

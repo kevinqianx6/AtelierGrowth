@@ -11,7 +11,7 @@ import {
   AlertCircle,
 } from 'lucide-react';
 import { api } from '../api';
-import { useI18n } from '../i18n';
+import { useI18n, formatMemberName } from '../i18n';
 
 const PROVIDER_BADGE = {
   google: { label: 'Google', cls: 'bg-blue-50 text-[#1D4ED8] border-blue-200' },
@@ -103,7 +103,7 @@ export function AdminMembersView({ currentUser }) {
         <div>
           <div className="font-dengxian flex items-center gap-2 text-[13px] font-semibold tracking-wider text-[#1D4ED8]">
             <ShieldCheck className="h-3.5 w-3.5" />
-            {t('ADMINISTRATION · MEMBER ANALYTICS', 'ADMINISTRATION · MEMBER ANALYTICS')}
+            {t('系统管理 · 会员数据分析', 'ADMINISTRATION · MEMBER ANALYTICS')}
           </div>
           <h1 className="font-serif-display text-3xl sm:text-[36px] tracking-tight text-[#141413] mt-1">
             {t('会员数据看板', 'Member Analytics Dashboard')}
@@ -152,13 +152,13 @@ export function AdminMembersView({ currentUser }) {
         <div className="rounded-2xl border border-[#DEDCD1] bg-white p-5 space-y-1.5">
           <div className="flex items-center gap-2 text-xs font-medium text-[#5E5D59]">
             <Crown className="h-3.5 w-3.5 text-[#1D4ED8]" />
-            {t('PRO / FREE 分布', 'Tier Breakdown')}
+            {t('专业版 / 免费版分布', 'Tier Breakdown')}
           </div>
           <div className="font-serif-display text-3xl text-[#141413]">
             {summary.proCount} <span className="text-lg text-[#87867F]">/ {summary.freeCount}</span>
           </div>
           <div className="text-[11px] text-[#87867F]">
-            {t('PRO 会员 · FREE 基础版', 'PRO Members · FREE Tier')}
+            {t('专业版会员 · 免费版', 'PRO Members · FREE Tier')}
           </div>
         </div>
 
@@ -181,7 +181,7 @@ export function AdminMembersView({ currentUser }) {
             {summary.activeSessions}
           </div>
           <div className="text-[11px] text-[#87867F]">
-            {t('30 天免密有效 Cookie 数', 'Valid 30-day session cookies')}
+            {t('30 天免密有效登录凭证数', 'Valid 30-day session cookies')}
           </div>
         </div>
       </div>
@@ -193,7 +193,7 @@ export function AdminMembersView({ currentUser }) {
             { id: 'all', label: t('全部渠道', 'All Providers') },
             { id: 'google', label: 'Google' },
             { id: 'facebook', label: 'Facebook' },
-            { id: 'email', label: 'Email' },
+            { id: 'email', label: t('邮箱', 'Email') },
           ].map((p) => (
             <button
               key={p.id}
@@ -215,8 +215,8 @@ export function AdminMembersView({ currentUser }) {
             className="rounded-full border border-[#DEDCD1] bg-white px-3.5 py-1.5 text-xs text-[#141413] focus:border-[#1D4ED8] focus:outline-none"
           >
             <option value="all">{t('全部等级', 'All Tiers')}</option>
-            <option value="pro">PRO</option>
-            <option value="free">FREE</option>
+            <option value="pro">{t('专业版', 'PRO')}</option>
+            <option value="free">{t('免费版', 'FREE')}</option>
           </select>
         </div>
 
@@ -279,10 +279,10 @@ export function AdminMembersView({ currentUser }) {
                         )}
                         <div>
                           <div className="flex items-center gap-1.5 font-semibold text-[#141413]">
-                            <span>{m.name}</span>
+                            <span>{formatMemberName(m.name, lang)}</span>
                             {m.isAdmin && (
                               <span className="rounded-full bg-[#141413] px-2 py-0.5 text-[10px] font-bold text-white">
-                                ADMIN
+                                {t('管理员', 'ADMIN')}
                               </span>
                             )}
                           </div>
@@ -293,7 +293,7 @@ export function AdminMembersView({ currentUser }) {
 
                     <td className="py-3.5 px-4">
                       <span className={`inline-flex items-center rounded-full border px-2.5 py-0.5 text-[11px] font-medium ${prov.cls}`}>
-                        {prov.label}
+                        {m.provider === 'email' ? t('邮箱', 'Email') : prov.label}
                       </span>
                     </td>
 
@@ -302,7 +302,7 @@ export function AdminMembersView({ currentUser }) {
                         type="button"
                         disabled={updatingId === m.id}
                         onClick={() => handleToggleMemberTier(m)}
-                        title={t('点击切换 PRO / FREE', 'Click to toggle PRO / FREE')}
+                        title={t('点击切换专业版 / 免费版', 'Click to toggle PRO / FREE')}
                         className={`inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-[11px] font-semibold transition-colors cursor-pointer ${
                           m.tier === 'pro'
                             ? 'bg-[#1D4ED8] text-white hover:bg-[#1E40AF]'
@@ -310,7 +310,7 @@ export function AdminMembersView({ currentUser }) {
                         }`}
                       >
                         <Crown className="h-3 w-3" />
-                        {m.tier === 'pro' ? 'PRO' : 'FREE'}
+                        {m.tier === 'pro' ? t('专业版', 'PRO') : t('免费版', 'FREE')}
                       </button>
                     </td>
 

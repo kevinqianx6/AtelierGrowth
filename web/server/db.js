@@ -2,13 +2,14 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { SEED_ITEMS } from './seedData.js';
+import { SEED_TRANSLATIONS_EN } from './seedTranslationsEn.js';
 import { FULL_CONTENT_ZH } from './fullContentZh.js';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 const DEFAULT_DATA_DIR = process.env.DATA_DIR || path.join(__dirname, '..', 'data');
 const IS_VERCEL = Boolean(process.env.VERCEL);
-const CURRENT_SEED_VERSION = 8;
+const CURRENT_SEED_VERSION = 9;
 
 let dbInstance = null;
 let initPromise = null;
@@ -51,8 +52,69 @@ function parseJsonArray(val, fallback = []) {
   }
 }
 
+function parseJsonObject(val, fallback = null) {
+  if (val && typeof val === 'object' && !Array.isArray(val)) return val;
+  if (!val) return fallback;
+  try {
+    const parsed = JSON.parse(val);
+    return parsed && typeof parsed === 'object' && !Array.isArray(parsed) ? parsed : fallback;
+  } catch {
+    return fallback;
+  }
+}
+
+function hasCjk(text) {
+  return /[\u4e00-\u9fff]/.test(String(text || ''));
+}
+
+function deriveLegacyAutoBatchEn(row) {
+  const tags = parseJsonArray(row.tags)
+    .map((tg) => {
+      if (tg === '自动订阅') return 'Auto Feed';
+      if (tg === '自动采集') return 'Auto-Collected';
+      return hasCjk(tg) ? null : tg;
+    })
+    .filter(Boolean);
+  if (tags.length === 0) tags.push(String(row.channel || 'Growth').toUpperCase(), 'Auto Feed');
+
+  const rawBench = String(row.metrics_benchmark || '');
+  const enBench = !hasCjk(rawBench) && rawBench
+    ? rawBench
+    : `Auto-collected benchmark from ${row.author || row.platform || 'source feed'}`;
+
+  const rawSummary = String(row.summary || '');
+  const enSummary = !hasCjk(rawSummary) && rawSummary
+    ? rawSummary
+    : `Curated update collected automatically from ${row.author || row.platform || 'source feed'}.`;
+
+  const rawTitle = String(row.title || '');
+  return {
+    title: !hasCjk(rawTitle) && rawTitle ? rawTitle : `${String(row.channel || 'Growth').toUpperCase()} Curated Update`,
+    author: !hasCjk(row.author) ? row.author : row.platform || 'Editorial Source',
+    summary: enSummary,
+    keyTakeaways: [
+      `Auto-collected from ${!hasCjk(row.author) && row.author ? row.author : 'an authoritative feed'}; inspect the original post for tactical details.`,
+    ],
+    executionSteps: [
+      'Extract core strategic frameworks and applicability prerequisites.',
+      'Adapt examples directly to your brand positioning and target audience.',
+    ],
+    metricsBenchmark: enBench,
+    tags,
+  };
+}
+
 export function hydrateItem(row) {
   if (!row) return null;
+  const dbEn = parseJsonObject(row.en_json, null);
+  const seedEn = SEED_TRANSLATIONS_EN[row.id] || null;
+  const en =
+    seedEn ||
+    (dbEn && Object.keys(dbEn).length > 0
+      ? dbEn
+      : row.source_type === 'auto-batch'
+        ? deriveLegacyAutoBatchEn(row)
+        : null);
   return {
     id: row.id,
     title: row.title,
@@ -82,6 +144,8 @@ export function hydrateItem(row) {
     userNotes: row.user_notes || '',
     fullContentZh: row.full_content_zh || FULL_CONTENT_ZH[row.id] || '',
     fullBlocks: parseJsonArray(row.full_blocks_json),
+    fullBlocksEn: parseJsonArray(row.full_blocks_en_json),
+    en,
     sourceType: row.source_type,
     isFavorite: Boolean(row.is_favorite),
     isBestPick: Boolean(row.is_best_pick),
@@ -236,6 +300,8 @@ async function initSchemaAndSeed(db, rawSqlite) {
       user_notes TEXT DEFAULT '',
       full_content_zh TEXT DEFAULT '',
       full_blocks_json TEXT DEFAULT '[]',
+      full_blocks_en_json TEXT DEFAULT '[]',
+      en_json TEXT DEFAULT '{}',
       source_type TEXT DEFAULT 'curated',
       is_favorite INTEGER DEFAULT 0,
       is_best_pick INTEGER DEFAULT 0,
@@ -313,10 +379,26 @@ async function initSchemaAndSeed(db, rawSqlite) {
     );
   `);
 
-  if (db.kind !== 'postgres') {
+  if (db.kind === 'postgres') {
+    for (const alterSql of [
+      "ALTER TABLE items ADD COLUMN IF NOT EXISTS full_content_zh TEXT DEFAULT '';",
+      "ALTER TABLE items ADD COLUMN IF NOT EXISTS full_blocks_json TEXT DEFAULT '[]';",
+      "ALTER TABLE items ADD COLUMN IF NOT EXISTS full_blocks_en_json TEXT DEFAULT '[]';",
+      "ALTER TABLE items ADD COLUMN IF NOT EXISTS en_json TEXT DEFAULT '{}';",
+      "ALTER TABLE items ADD COLUMN IF NOT EXISTS published_at TEXT DEFAULT '';",
+    ]) {
+      try {
+        await db.exec(alterSql);
+      } catch {
+        // Column already exists
+      }
+    }
+  } else {
     for (const alterSql of [
       "ALTER TABLE items ADD COLUMN full_content_zh TEXT DEFAULT '';",
       "ALTER TABLE items ADD COLUMN full_blocks_json TEXT DEFAULT '[]';",
+      "ALTER TABLE items ADD COLUMN full_blocks_en_json TEXT DEFAULT '[]';",
+      "ALTER TABLE items ADD COLUMN en_json TEXT DEFAULT '{}';",
       "ALTER TABLE items ADD COLUMN published_at TEXT DEFAULT '';",
     ]) {
       try {
@@ -345,7 +427,7 @@ async function initSchemaAndSeed(db, rawSqlite) {
   } else if (currentVersion < CURRENT_SEED_VERSION) {
     const prevCached = new Map();
     const prevRows = await db.all(
-      "SELECT id, full_blocks_json, user_notes, is_favorite, published_at FROM items WHERE source_type IN ('curated', 'browser')"
+      "SELECT id, full_blocks_json, full_blocks_en_json, user_notes, is_favorite, published_at FROM items WHERE source_type IN ('curated', 'browser')"
     );
     for (const pr of prevRows) {
       prevCached.set(pr.id, pr);
@@ -388,13 +470,13 @@ async function seedInitialItems(db, prevCached = new Map()) {
           author, published_at, summary, key_takeaways, execution_steps, metrics_benchmark,
           target_industries, goals, budget_tier, difficulty, duration_label, tags,
           roi_score, replicability_score, engagement_score, depth_score, composite_score,
-          user_notes, full_content_zh, full_blocks_json, source_type, is_favorite, is_best_pick, created_at, updated_at
+          user_notes, full_content_zh, full_blocks_json, full_blocks_en_json, source_type, is_favorite, is_best_pick, created_at, updated_at
         ) VALUES (
           ?, ?, ?, ?, ?, ?, ?, ?,
           ?, ?, ?, ?, ?, ?,
           ?, ?, ?, ?, ?, ?,
           ?, ?, ?, ?, ?,
-          ?, ?, ?, ?, ?, ?, ?, ?
+          ?, ?, ?, ?, ?, ?, ?, ?, ?
         )
         ON CONFLICT (id) DO UPDATE SET
           title = EXCLUDED.title,
@@ -434,6 +516,7 @@ async function seedInitialItems(db, prevCached = new Map()) {
         prev?.user_notes ?? item.userNotes ?? '',
         item.fullContentZh || FULL_CONTENT_ZH[item.id] || '',
         prev?.full_blocks_json || '[]',
+        prev?.full_blocks_en_json || '[]',
         item.sourceType || 'browser',
         prev?.is_favorite ?? (item.isFavorite ? 1 : 0),
         item.isBestPick ? 1 : 0,

@@ -24,7 +24,7 @@ export const CHANNEL_MAP = {
     shortName: '内容营销',
     dotClass: 'bg-[#2A5B4C]',
     barClass: 'bg-[#2A5B4C]',
-    subtitle: 'Product-Led 长文、Content Pillars 与全渠道复用飞轮',
+    subtitle: '产品驱动长文、核心内容支柱与全渠道复用飞轮',
   },
   influencer: {
     id: 'influencer',
@@ -33,7 +33,7 @@ export const CHANNEL_MAP = {
     shortName: '红人合作',
     dotClass: 'bg-[#7A5C3E]',
     barClass: 'bg-[#7A5C3E]',
-    subtitle: 'KOC 寄样筛选、TikTok Shop / YouTube 达人矩阵与白名单投流',
+    subtitle: '达人寄样筛选、TikTok Shop / YouTube 达人矩阵与白名单投流',
   },
   social: {
     id: 'social',

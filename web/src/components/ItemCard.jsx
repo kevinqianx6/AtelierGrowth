@@ -14,7 +14,7 @@ import {
   getFormatMeta,
   getPlatformLabel,
   getBudgetLabel,
-  formatItemTitle,
+  localizeItem,
   formatDurationLabel,
 } from '../i18n';
 
@@ -26,10 +26,11 @@ const FORMAT_ICON = {
 
 export function ItemCard({ item, onSelect, onToggleFavorite, compact = false }) {
   const { lang, t } = useI18n();
+  const localized = localizeItem(item, lang);
   const ch = getChannelMeta(item.channel, lang);
   const fmt = getFormatMeta(item.format, lang);
   const Icon = FORMAT_ICON[item.format] || FileText;
-  const displayTitle = formatItemTitle(item.title, lang);
+  const displayTitle = localized.title;
 
   return (
     <article
@@ -62,7 +63,7 @@ export function ItemCard({ item, onSelect, onToggleFavorite, compact = false }) 
           <div className="flex items-center gap-2 shrink-0">
             {item.isBestPick && (
               <span className="whitespace-nowrap font-mono-tabular text-[10px] tracking-wider uppercase font-semibold text-[#CC785C] border border-[#CC785C]/35 bg-[#CC785C]/8 px-2 py-0.5 rounded-full">
-                Best Pick
+                {t('精选推荐', 'BEST PICK')}
               </span>
             )}
             <span
@@ -96,7 +97,7 @@ export function ItemCard({ item, onSelect, onToggleFavorite, compact = false }) 
           <div className="relative mt-4 overflow-hidden rounded-xl border border-[#DEDCD1] bg-[#F5F4ED] aspect-video">
             <img
               src={item.thumbnailUrl}
-              alt={item.title}
+              alt={displayTitle}
               className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-[1.03]"
               loading="lazy"
             />
@@ -112,14 +113,14 @@ export function ItemCard({ item, onSelect, onToggleFavorite, compact = false }) 
           {displayTitle}
         </h3>
         <p className={`mt-2.5 text-[13.5px] text-[#3D3D3A] leading-relaxed ${compact ? 'line-clamp-2' : 'line-clamp-3'}`}>
-          {item.summary}
+          {localized.summary}
         </p>
 
         {/* Minimalist Key Insight Quote */}
-        {!compact && item.keyTakeaways?.length > 0 && (
+        {!compact && localized.keyTakeaways?.length > 0 && (
           <div className="mt-4 border-l-2 border-[#DEDCD1] group-hover:border-[#CC785C] pl-3 transition-colors">
             <p className="text-xs text-[#5E5D59] line-clamp-2 leading-relaxed">
-              {item.keyTakeaways[0]}
+              {localized.keyTakeaways[0]}
             </p>
           </div>
         )}
@@ -128,7 +129,7 @@ export function ItemCard({ item, onSelect, onToggleFavorite, compact = false }) 
       {/* Footer */}
       <div className="mt-5 pt-3.5 border-t border-[#EFECE4] flex items-center justify-between gap-2">
         <div className="flex flex-wrap gap-1.5 overflow-hidden">
-          {(item.tags || []).slice(0, 3).map((tag) => (
+          {(localized.tags || []).slice(0, 3).map((tag) => (
             <span
               key={tag}
               className="rounded-md bg-[#F5F4ED] px-2 py-0.5 text-[11px] text-[#5E5D59]"

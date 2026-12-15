@@ -4,7 +4,7 @@ import {
   useI18n,
   getChannelMeta,
   getPlatformLabel,
-  formatItemTitle,
+  localizeItem,
 } from '../i18n';
 
 export function LeaderboardView({ leaderboard, onSelectItem }) {
@@ -15,10 +15,10 @@ export function LeaderboardView({ leaderboard, onSelectItem }) {
     <div className="space-y-8 animate-editorial-in">
       <div className="border-b border-[#DEDCD1] pb-6">
         <div className="font-dengxian text-[13px] font-semibold tracking-wider text-[#5E5D59]">
-          CURATED RANKING · TOP PICKS
+          {t('精选排行 · 各赛道第一', 'CURATED RANKING · TOP PICKS')}
         </div>
         <h1 className="font-serif-display text-3xl sm:text-[36px] tracking-tight text-[#141413] mt-1">
-          {t('各赛道 Best Pick 精选榜单', 'Best Pick Leaderboard by Channel')}
+          {t('各赛道精选推荐榜单', 'Best Pick Leaderboard by Channel')}
         </h1>
         <p className="text-sm text-[#5E5D59] mt-1.5">
           {t(
@@ -47,7 +47,7 @@ export function LeaderboardView({ leaderboard, onSelectItem }) {
                   <span className="text-xs text-[#87867F] hidden sm:inline">— {ch.subtitle}</span>
                 </div>
                 <span className="font-mono-tabular text-xs text-[#87867F]">
-                  {row.totalCount} ASSETS
+                  {t(`${row.totalCount} 份资产`, `${row.totalCount} ASSETS`)}
                 </span>
               </div>
 
@@ -55,8 +55,10 @@ export function LeaderboardView({ leaderboard, onSelectItem }) {
                 {cols.map((c) => {
                   const Icon = c.icon;
                   const cell = row.formats?.[c.key];
-                  const best = cell?.best;
-                  const runnerUp = cell?.runnerUp;
+                  const bestRaw = cell?.best;
+                  const runnerUpRaw = cell?.runnerUp;
+                  const best = bestRaw ? localizeItem(bestRaw, lang) : null;
+                  const runnerUp = runnerUpRaw ? localizeItem(runnerUpRaw, lang) : null;
 
                   return (
                     <div
@@ -79,11 +81,11 @@ export function LeaderboardView({ leaderboard, onSelectItem }) {
                         {best ? (
                           <button
                             type="button"
-                            onClick={() => onSelectItem(best)}
+                            onClick={() => onSelectItem(bestRaw)}
                             className="text-left group w-full space-y-2"
                           >
                             <div className="text-sm font-semibold text-[#141413] group-hover:text-[#CC785C] leading-snug line-clamp-2 transition-colors">
-                              {formatItemTitle(best.title, lang)}
+                              {best.title}
                             </div>
                             <div className="flex flex-wrap items-center gap-1.5 font-mono-tabular text-[11px] text-[#87867F]">
                               {best.platform && (
@@ -110,12 +112,12 @@ export function LeaderboardView({ leaderboard, onSelectItem }) {
                         <div className="pt-2.5 border-t border-[#DEDCD1]">
                           <button
                             type="button"
-                            onClick={() => onSelectItem(runnerUp)}
+                            onClick={() => onSelectItem(runnerUpRaw)}
                             className="w-full flex items-center justify-between text-left text-xs text-[#5E5D59] hover:text-[#141413] transition-colors"
                           >
                             <span className="truncate pr-2">
                               <strong className="font-mono-tabular text-[#87867F] mr-1.5">#2</strong>
-                              {formatItemTitle(runnerUp.title, lang)}
+                              {runnerUp.title}
                             </span>
                             <span className="shrink-0 inline-flex items-center font-mono-tabular text-[11px] text-[#87867F]">
                               {Number(runnerUp.compositeScore).toFixed(1)}

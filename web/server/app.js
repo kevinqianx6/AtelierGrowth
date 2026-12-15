@@ -8,7 +8,7 @@ import { getDb, hydrateItem, computeCompositeScore } from './db.js';
 import { CHANNELS, FORMATS } from './seedData.js';
 import { extractMetadataFromUrl } from './extractor.js';
 import { FULL_CONTENT_ZH } from './fullContentZh.js';
-import { fetchAndTranslateFullArticle, isSafePublicUrl } from './fullArticlePipeline.js';
+import { fetchAndTranslateFullArticle, fetchRawArticleBlocks, isSafePublicUrl } from './fullArticlePipeline.js';
 import {
   generateBestSolution,
   INDUSTRY_LABELS,
@@ -122,6 +122,7 @@ app.get('/api/items', async (req, res) => {
   if (q && String(q).trim()) {
     const query = String(q).trim().toLowerCase();
     items = items.filter((it) => {
+      const en = it.en || {};
       const hay = [
         it.title,
         it.summary,
@@ -130,7 +131,13 @@ app.get('/api/items', async (req, res) => {
         it.userNotes,
         ...it.tags,
         ...it.keyTakeaways,
+        en.title,
+        en.summary,
+        en.author,
+        ...(en.tags || []),
+        ...(en.keyTakeaways || []),
       ]
+        .filter(Boolean)
         .join(' ')
         .toLowerCase();
       return hay.includes(query);
@@ -396,9 +403,41 @@ app.get('/api/image-proxy', async (req, res) => {
 
 app.post('/api/items/:id/fetch-content', async (req, res) => {
   const row = await req.db.get('SELECT * FROM items WHERE id = ?', req.params.id);
-  if (!row) return res.status(404).json({ error: '未找到对应内容条目' });
+  const lang = req.body?.lang === 'en' ? 'en' : 'zh';
+  if (!row) {
+    return res.status(404).json({
+      error: lang === 'en' ? 'Content item not found' : '未找到对应内容条目',
+    });
+  }
   const item = hydrateItem(row);
   const force = Boolean(req.body?.force);
+
+  if (lang === 'en') {
+    if (!force && item.fullBlocksEn && item.fullBlocksEn.length > 0) {
+      return res.json({ item });
+    }
+    if (item.sourceUrl && item.format !== 'video') {
+      try {
+        const enBlocks = await fetchRawArticleBlocks(item.sourceUrl);
+        if (enBlocks.length > 0) {
+          await req.db.run(
+            'UPDATE items SET full_blocks_en_json = ?, updated_at = ? WHERE id = ?',
+            JSON.stringify(enBlocks),
+            new Date().toISOString(),
+            item.id
+          );
+          const updated = hydrateItem(await req.db.get('SELECT * FROM items WHERE id = ?', item.id));
+          return res.json({ item: updated });
+        }
+      } catch (err) {
+        return res.json({
+          item,
+          warning: `Source site access restricted (${err.message || 'network / anti-bot protection'}). Showing curated English summary & takeaways—click "Open Original" above to view source media.`,
+        });
+      }
+    }
+    return res.json({ item });
+  }
 
   if (!force && item.fullBlocks && item.fullBlocks.length > 0) {
     const textBlocks = item.fullBlocks.filter((b) => b.type === 'paragraph' || b.type === 'heading');
@@ -428,7 +467,7 @@ app.post('/api/items/:id/fetch-content', async (req, res) => {
     } catch (err) {
       return res.json({
         item,
-        warning: `原文站点访问受限（${err.message || '网络/反爬保护'}），当前展示已沉淀中文要点全览，可点击右上角「对照英文原页」查看原站图片。`,
+        warning: `原文站点访问受限（${err.message || '网络/反爬保护'}），当前展示已沉淀中文要点全览，可点击右上角「打开原页」查看原站图片。`,
       });
     }
   }
@@ -482,14 +521,18 @@ app.get('/api/leaderboard', async (req, res) => {
 
 app.post('/api/solutions/recommend', async (req, res) => {
   const user = await getSessionUser(req.db, req);
+  const config = req.body || {};
+  const lang = config.lang === 'en' ? 'en' : 'zh';
   if (!user) {
     return res.status(401).json({
-      error: '生成最佳方案需注册并登录会员，非会员无法使用此功能。',
+      error:
+        lang === 'en'
+          ? 'Please sign in as a member to generate custom growth strategies.'
+          : '生成最佳方案需注册并登录会员，非会员无法使用此功能。',
       code: 'AUTH_REQUIRED',
     });
   }
 
-  const config = req.body || {};
   const allItems = await getAllItems(req.db, user);
   const solution = generateBestSolution(allItems, config);
 

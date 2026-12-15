@@ -365,7 +365,7 @@ export async function translateStringToZh(text) {
   return translatedChunks.join('');
 }
 
-async function translateBatchTexts(textList) {
+export async function translateBatchTexts(textList) {
   const batches = [];
   let currentBatch = [];
   let currentLen = 0;
@@ -485,9 +485,9 @@ export async function translateBlocksToZh(blocks, maxBlocks = 220) {
   return trimmed;
 }
 
-export async function fetchAndTranslateFullArticle(sourceUrl) {
+export async function fetchRawArticleBlocks(sourceUrl) {
   if (!isSafePublicUrl(sourceUrl)) {
-    throw new Error('无效或不安全的来源地址');
+    throw new Error('Invalid or unsafe source URL');
   }
 
   const res = await fetch(sourceUrl, {
@@ -496,7 +496,7 @@ export async function fetchAndTranslateFullArticle(sourceUrl) {
       'User-Agent':
         'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0.0.0 Safari/537.36',
       Accept: 'text/html,application/xhtml+xml;q=0.9,*/*;q=0.8',
-      'Accept-Language': 'en-US,en;q=0.9,zh-CN;q=0.8',
+      'Accept-Language': 'en-US,en;q=0.9',
     },
   });
 
@@ -507,9 +507,13 @@ export async function fetchAndTranslateFullArticle(sourceUrl) {
   const html = await res.text();
   const rawBlocks = extractStructuredBlocksFromHtml(html, sourceUrl);
   if (rawBlocks.length === 0) {
-    throw new Error('未能从该页面提取到正文结构');
+    throw new Error('Could not extract article structure from this page');
   }
+  return rawBlocks.slice(0, 220);
+}
 
+export async function fetchAndTranslateFullArticle(sourceUrl) {
+  const rawBlocks = await fetchRawArticleBlocks(sourceUrl);
   const zhBlocks = await translateBlocksToZh(rawBlocks);
   return zhBlocks;
 }

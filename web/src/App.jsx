@@ -16,7 +16,7 @@ import { LeaderboardView } from './components/LeaderboardView';
 import { AdminMembersView } from './components/AdminMembersView';
 import { ItemDetailModal } from './components/ItemDetailModal';
 import { AuthModal } from './components/AuthModal';
-import { LanguageProvider, useI18n } from './i18n';
+import { LanguageProvider, useI18n, formatMemberName } from './i18n';
 
 const BASE_NAV_TABS = [
   { id: 'overview', labelZh: '全景工作台', labelEn: 'Overview', icon: LayoutGrid },
@@ -141,7 +141,7 @@ function AppContent() {
       return;
     }
     try {
-      const data = await api.recommendSolution(brief);
+      const data = await api.recommendSolution({ ...brief, lang });
       setHeroBrief(brief);
       setHeroSolution(data.solution);
       setActiveTab('solution');
@@ -179,7 +179,7 @@ function AppContent() {
               Atelier Growth
             </span>
             <span className="hidden md:inline font-mono-tabular text-[10px] uppercase tracking-[0.18em] text-[#87867F]">
-              Vol. 26
+              {t('2026 版', 'Vol. 26')}
             </span>
           </button>
 
@@ -253,7 +253,7 @@ function AppContent() {
                 <span className="flex h-5 w-5 items-center justify-center rounded-full bg-[#1D4ED8] text-[10px] font-bold text-white">
                   {(authUser.name || 'M').slice(0, 1).toUpperCase()}
                 </span>
-                <span className="hidden sm:inline max-w-[96px] truncate">{authUser.name}</span>
+                <span className="hidden sm:inline max-w-[96px] truncate">{formatMemberName(authUser.name, lang)}</span>
                 <span
                   className={`inline-flex items-center gap-0.5 rounded-full px-1.5 py-0.5 text-[10px] font-bold ${
                     authUser.tier === 'pro'
@@ -262,7 +262,7 @@ function AppContent() {
                   }`}
                 >
                   <Crown className="h-2.5 w-2.5" />
-                  {authUser.tier === 'pro' ? 'PRO' : 'FREE'}
+                  {authUser.tier === 'pro' ? t('专业版', 'PRO') : t('免费版', 'FREE')}
                 </span>
               </button>
             ) : (
@@ -382,7 +382,7 @@ function AppContent() {
                 const briefToRun = pendingBrief;
                 setPendingBrief(null);
                 setAuthNotice('');
-                const data = await api.recommendSolution(briefToRun);
+                const data = await api.recommendSolution({ ...briefToRun, lang });
                 setHeroBrief(briefToRun);
                 setHeroSolution(data.solution);
                 setActiveTab('solution');
